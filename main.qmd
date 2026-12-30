@@ -1,0 +1,43 @@
+---
+title: "How does removing visual feedback affect our balance?"
+author: "Isah Dadiga"
+format:
+  html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    output-file: Dadiga.Isah.html
+---
+
+# Sway speed by condition
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+trials <- read.csv("results/sway_speed.csv")
+
+# One value per subject and condition: the mean of the 3 trials
+subjects <- trials |>
+  group_by(subject, surface, vision) |>
+  summarise(speed = mean(speed), .groups = "drop")
+
+subjects |>
+  group_by(surface, vision) |>
+  summarise(n = n(), mean = mean(speed), sd = sd(speed)) |>
+  knitr::kable(digits = 2, caption = "Sway speed (cm/s)")
+```
+
+# Visualisation
+
+```{r}
+#| fig-cap: "Sway speed by surface and vision. Each dot is one participant."
+ggplot(subjects, aes(x = vision, y = speed, fill = vision)) +
+  geom_boxplot(outlier.shape = NA) +
+  geom_jitter(width = 0.1, alpha = 0.5) +
+  facet_wrap(~surface) +
+  labs(x = "Eyes", y = "Sway speed (cm/s)") +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
