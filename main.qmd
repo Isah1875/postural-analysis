@@ -1,0 +1,78 @@
+---
+title: "How does removing visual feedback affect our balance?"
+author: "Isah Dadiga"
+format:
+  html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    output-file: Dadiga.Isah.html
+---
+
+# Sway speed by condition
+
+```{r}
+#| message: false
+library(dplyr)
+library(ggplot2)
+
+trials <- read.csv("results/sway_speed.csv")
+
+# One value per subject and condition: the mean of the 3 trials
+subjects <- trials |>
+  group_by(subject, surface, vision) |>
+  summarise(speed = mean(speed), .groups = "drop")
+
+subjects |>
+  group_by(surface, vision) |>
+  summarise(n = n(), mean = mean(speed), sd = sd(speed)) |>
+  knitr::kable(digits = 2, caption = "Sway speed (cm/s)")
+```
+
+# Visualisation
+
+```{r}
+#| fig-cap: "Sway speed by surface and vision. Each dot is one participant."
+ggplot(subjects, aes(x = vision, y = speed, fill = vision)) +
+  geom_boxplot(outlier.shape = NA) +
+  geom_jitter(width = 0.1, alpha = 0.5) +
+  facet_wrap(~surface) +
+  labs(x = "Eyes", y = "Sway speed (cm/s)") +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+# Statistical analysis
+
+```{r}
+#| fig-cap: "QQ plot of the increase in sway speed with eyes closed."
+# Increase = eyes closed minus eyes open, for each subject and surface
+effects <- subjects |>
+  group_by(subject, surface) |>
+  summarise(increase = speed[vision == "Closed"] - speed[vision == "Open"],
+            .groups = "drop")
+
+ggplot(effects, aes(sample = increase)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~surface, scales = "free_y") +
+  labs(x = "Theoretical quantiles", y = "Sample quantiles (cm/s)") +
+  theme_minimal()
+```
+
+```{r}
+firm <- effects$increase[effects$surface == "Firm"]
+foam <- effects$increase[effects$surface == "Foam"]
+
+p <- c(wilcox.test(firm)$p.value,
+       wilcox.test(foam)$p.value,
+       wilcox.test(foam, firm, paired = TRUE)$p.value)
+
+data.frame(
+  comparison = c("Firm: closed - open", "Foam: closed - open",
+                 "Foam increase - firm increase"),
+  median_cm_s = round(c(median(firm), median(foam), median(foam - firm)), 2),
+  p_value = format.pval(p.adjust(p, method = "holm"), digits = 2)
+) |>
+  knitr::kable(caption = "Wilcoxon signed-rank tests (Holm-corrected)")
+```
