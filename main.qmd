@@ -6,13 +6,51 @@ format:
     toc: true
     number-sections: true
     embed-resources: true
+    code-fold: true
     output-file: Dadiga.Isah.html
+execute:
+  warning: false
+  message: false
 ---
 
-# Sway speed by condition
+**Course:** Python-R-Git, M1 DigiMove, Université de Montpellier
+
+**GitHub repository:** <https://github.com/Isah1875/postural-analysis>
+
+# Introduction
+
+Standing still requires the brain to combine information from the eyes, the
+inner ear (vestibular system) and the body, especially the feet and ankles
+(Peterka, 2002). **How does removing visual feedback affect our balance?**
+More specifically: does closing the eyes increase sway speed, and is this
+increase larger on foam than on a firm surface? We expected a larger effect on
+foam, because foam makes information from the feet less reliable.
+
+# Data
+
+The data come from a public force-platform database (Santos & Duarte, 2016).
+I used 30 participants from its "Young" group (under 60 years) who completed
+all trials. Each stood for 60 s in four conditions (firm or foam, eyes open or
+closed), three times each, recorded at 100 Hz. This gives 360 trials. The
+variables are the centre of pressure positions (COPx, COPy).
+
+# Methods
+
+In **Python**, each trial was processed separately: a 4th-order zero-lag
+Butterworth low-pass filter at 5 Hz (Prieto et al., 1996), then the mean speed
+of the centre of pressure. The authors had already filtered the data at 10 Hz.
+
+In **R**, the three trials were averaged for each participant and condition.
+Conditions were compared with paired Wilcoxon signed-rank tests, with Holm
+correction for three tests.
+
+![COPx of one participant, first trial of each condition. This is an illustration only.](results/time_series.png){width=90%}
+
+# Results
+
+## Sway speed by condition
 
 ```{r}
-#| message: false
 library(dplyr)
 library(ggplot2)
 
@@ -29,8 +67,6 @@ subjects |>
   knitr::kable(digits = 2, caption = "Sway speed (cm/s)")
 ```
 
-# Visualisation
-
 ```{r}
 #| fig-cap: "Sway speed by surface and vision. Each dot is one participant."
 ggplot(subjects, aes(x = vision, y = speed, fill = vision)) +
@@ -42,7 +78,7 @@ ggplot(subjects, aes(x = vision, y = speed, fill = vision)) +
   theme(legend.position = "none")
 ```
 
-# Statistical analysis
+## Statistical tests
 
 ```{r}
 #| fig-cap: "QQ plot of the increase in sway speed with eyes closed."
@@ -60,6 +96,8 @@ ggplot(effects, aes(sample = increase)) +
   theme_minimal()
 ```
 
+The increases on foam were right-skewed, so i used a non-parametric test.
+
 ```{r}
 firm <- effects$increase[effects$surface == "Firm"]
 foam <- effects$increase[effects$surface == "Foam"]
@@ -76,3 +114,41 @@ data.frame(
 ) |>
   knitr::kable(caption = "Wilcoxon signed-rank tests (Holm-corrected)")
 ```
+
+# Discussion
+
+Closing the eyes increased sway speed on both surfaces. The increase was small
+on the firm surface (median 0.06 cm/s) and much larger on foam (0.66 cm/s).
+This agrees with the idea that balance relies on several senses and that their
+importance changes with the conditions (Peterka, 2002). When foam makes
+information from the feet less reliable, vision matters more.
+
+**Limitations**
+
+- Only adults from the "Young" group were studied, so the results may not apply
+  to older people.
+- I used one measure, mean speed. Other measures, such as sway area, could
+  behave differently.
+- The 30 participants were the first ones with complete data, not a random
+  sample.
+- Foam also changes the mechanics of standing, not only the information from
+  the feet.
+
+**Improvements:** compare young and older adults, and add sway area.
+
+# Tools and attribution
+
+The data were collected by Santos and Duarte (2016). The analysis uses NumPy,
+pandas, SciPy and Matplotlib (Python), and dplyr, ggplot2 and knitr (R).
+
+**To reproduce:** run `main.ipynb`, then render `main.qmd`.
+
+# References {.unnumbered}
+
+- Peterka, R. J. (2002). Sensorimotor integration in human postural control.
+  *Journal of Neurophysiology, 88*(3), 1097-1118.
+- Prieto, T. E., Myklebust, J. B., Hoffmann, R. G., Lovett, E. G., &
+  Myklebust, B. M. (1996). Measures of postural steadiness. *IEEE Transactions
+  on Biomedical Engineering, 43*(9), 956-966.
+- Santos, D. A., & Duarte, M. (2016). A public data set of human balance
+  evaluations. *PeerJ, 4*, e2648. https://doi.org/10.7717/peerj.2648
