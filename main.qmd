@@ -41,3 +41,38 @@ ggplot(subjects, aes(x = vision, y = speed, fill = vision)) +
   theme_minimal() +
   theme(legend.position = "none")
 ```
+
+# Statistical analysis
+
+```{r}
+#| fig-cap: "QQ plot of the increase in sway speed with eyes closed."
+# Increase = eyes closed minus eyes open, for each subject and surface
+effects <- subjects |>
+  group_by(subject, surface) |>
+  summarise(increase = speed[vision == "Closed"] - speed[vision == "Open"],
+            .groups = "drop")
+
+ggplot(effects, aes(sample = increase)) +
+  stat_qq() +
+  stat_qq_line() +
+  facet_wrap(~surface, scales = "free_y") +
+  labs(x = "Theoretical quantiles", y = "Sample quantiles (cm/s)") +
+  theme_minimal()
+```
+
+```{r}
+firm <- effects$increase[effects$surface == "Firm"]
+foam <- effects$increase[effects$surface == "Foam"]
+
+p <- c(wilcox.test(firm)$p.value,
+       wilcox.test(foam)$p.value,
+       wilcox.test(foam, firm, paired = TRUE)$p.value)
+
+data.frame(
+  comparison = c("Firm: closed - open", "Foam: closed - open",
+                 "Foam increase - firm increase"),
+  median_cm_s = round(c(median(firm), median(foam), median(foam - firm)), 2),
+  p_value = format.pval(p.adjust(p, method = "holm"), digits = 2)
+) |>
+  knitr::kable(caption = "Wilcoxon signed-rank tests (Holm-corrected)")
+```
